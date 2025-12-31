@@ -49,6 +49,17 @@ router.post('/upload', auth, upload.single('paper'), async (req, res) => {
   }
 });
 
+// Get all approved papers (public)
+router.get('/approved', async (req, res) => {
+  try {
+    const papers = await Paper.find({ status: 'accepted' }).sort({ createdAt: -1 });
+    res.json(papers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 // Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
@@ -73,6 +84,19 @@ router.post('/:id/assign', auth, async (req, res) => {
 // Submit a review for a paper (not implemented yet)
 router.post('/:id/review', auth, async (req, res) => {
   return res.status(501).json({ msg: 'Review submission not implemented yet' });
+});
+
+// Get single paper by id (public)
+router.get('/:id', async (req, res) => {
+  try {
+    const paper = await Paper.findById(req.params.id).populate('authorId', '-password');
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+    res.json(paper);
+  } catch (err) {
+    console.error(err);
+    if (err.kind === 'ObjectId') return res.status(404).json({ msg: 'Paper not found' });
+    res.status(500).send('Server error');
+  }
 });
 
 module.exports = router;
