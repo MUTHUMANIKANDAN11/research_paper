@@ -1,0 +1,41 @@
+const express = require('express');
+const router = express.Router();
+const auth = require('../middleware/auth');
+const Paper = require('../models/Paper');
+const User = require('../models/User');
+
+// Assign a reviewer to a paper (admin only)
+router.post('/papers/:id/assign', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+    const { reviewerId } = req.body;
+    if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
+    if (!paper.assignedReviewers.map(String).includes(String(reviewerId))) {
+      paper.assignedReviewers.push(reviewerId);
+      paper.status = 'under_review';
+      await paper.save();
+    }
+    res.json(paper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+// Get all users (admin only)
+router.get('/users', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+module.exports = router;
