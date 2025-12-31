@@ -7,17 +7,20 @@ const auth = require('../middleware/auth');
 
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name || !email || !password) return res.status(400).json({ msg: 'Please provide all fields' });
-    let user = await User.findOne({ email });
+    const { name, email, password, department, institution } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ msg: 'Please provide name, email and password' });
+    const normalizedEmail = String(email).toLowerCase().trim();
+    let user = await User.findOne({ email: normalizedEmail });
     if (user) return res.status(400).json({ msg: 'User already exists' });
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
-    user = new User({ name, email, password: hash });
+    user = new User({ name, email: normalizedEmail, password: hash, department, institution });
     await user.save();
     const payload = { id: user._id, role: user.role };
-    const token = jwt.sign(payload, process.env.JWT_SECRET);
-    res.json({ token });
+    if (!process.env.JWT_SECRET) return res.status(500).json({ msg: 'Server configuration error' });
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution };
+    res.json({ token, user: userSafe });
   } catch (err) {
     console.error(err);
     res.status(500).send('Server error');
@@ -27,13 +30,17 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
+    if (!email || !password) return res.status(400).json({ msg: 'Please provide email and password' });
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) return res.status(400).json({ msg: 'Invalid credentials' });
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ msg: 'Invalid credentials' });
     const payload = { id: user._id, role: user.role };
-    const token = jwt.sign(payload, process.env.JWT_SECRET);
-    res.json({ token });
+    if (!process.env.JWT_SECRET) return res.status(500).json({ msg: 'Server configuration error' });
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution };
+    res.json({ token, user: userSafe });
   } catch (err) {
     console.error(err);
     res.status(500).send('Server error');
