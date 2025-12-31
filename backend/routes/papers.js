@@ -32,13 +32,14 @@ const upload = multer({ storage, fileFilter });
 router.post('/upload', auth, upload.single('paper'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ msg: 'PDF file required' });
-    const { title, abstract, authors } = req.body;
+    const { title, abstract, keywords, domain } = req.body;
     const paper = new Paper({
       title: title || req.file.originalname,
       abstract: abstract || '',
-      authors: authors ? authors.split(';').map(s => s.trim()) : [],
-      filename: `/uploads/${req.file.filename}`,
-      uploader: req.user.id
+      keywords: keywords ? keywords.split(';').map(s => s.trim()) : [],
+      domain: domain || '',
+      pdfUrl: `/uploads/${req.file.filename}`,
+      authorId: req.user.id
     });
     await paper.save();
     res.json(paper);
@@ -51,7 +52,7 @@ router.post('/upload', auth, upload.single('paper'), async (req, res) => {
 // Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
-    const papers = await Paper.find({ uploader: req.user.id });
+    const papers = await Paper.find({ authorId: req.user.id });
     res.json(papers);
   } catch (err) {
     console.error(err);
@@ -59,57 +60,19 @@ router.get('/my', auth, async (req, res) => {
   }
 });
 
-// Get papers assigned to me for review
+// Get papers assigned to me for review (not implemented yet)
 router.get('/assigned', auth, async (req, res) => {
-  try {
-    const papers = await Paper.find({ assignedReviewers: req.user.id });
-    res.json(papers);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Server error');
-  }
+  return res.status(501).json({ msg: 'Assignment/review workflow not implemented yet' });
 });
 
-// Admin: assign reviewer
+// Admin: assign reviewer (not implemented yet)
 router.post('/:id/assign', auth, async (req, res) => {
-  try {
-    const requester = await User.findById(req.user.id);
-    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
-    const paper = await Paper.findById(req.params.id);
-    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
-    const { reviewerId } = req.body;
-    if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
-    if (!paper.assignedReviewers.includes(reviewerId)) {
-      paper.assignedReviewers.push(reviewerId);
-      paper.status = 'under_review';
-      await paper.save();
-    }
-    res.json(paper);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Server error');
-  }
+  return res.status(501).json({ msg: 'Assignment API not implemented yet' });
 });
 
-// Submit a review for a paper
+// Submit a review for a paper (not implemented yet)
 router.post('/:id/review', auth, async (req, res) => {
-  try {
-    const paper = await Paper.findById(req.params.id);
-    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
-    const isAssigned = paper.assignedReviewers.map(String).includes(String(req.user.id));
-    if (!isAssigned) return res.status(403).json({ msg: 'Not assigned to review this paper' });
-    const { comments, rating } = req.body;
-    const review = new Review({ paper: paper._id, reviewer: req.user.id, comments, rating });
-    await review.save();
-    // attach review to paper (optional)
-    const reviews = await Review.find({ paper: paper._id });
-    if (reviews.length > 0) paper.status = 'reviewed';
-    await paper.save();
-    res.json(review);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Server error');
-  }
+  return res.status(501).json({ msg: 'Review submission not implemented yet' });
 });
 
 module.exports = router;
