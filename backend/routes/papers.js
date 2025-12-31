@@ -82,19 +82,70 @@ router.get('/my', auth, async (req, res) => {
   }
 });
 
-// Get papers assigned to me for review (not implemented yet)
+// Get papers assigned to me for review
 router.get('/assigned', auth, async (req, res) => {
-  return res.status(501).json({ msg: 'Assignment/review workflow not implemented yet' });
+  try {
+    const papers = await Paper.find({ assignedReviewers: req.user.id }).sort({ createdAt: -1 }).populate('authorId', '-password');
+    res.json(papers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
 
-// Admin: assign reviewer (not implemented yet)
+// Admin: assign reviewer
 router.post('/:id/assign', auth, async (req, res) => {
-  return res.status(501).json({ msg: 'Assignment API not implemented yet' });
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+    const { reviewerId } = req.body;
+    if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
+    if (!paper.assignedReviewers.map(String).includes(String(reviewerId))) {
+      paper.assignedReviewers.push(reviewerId);
+      paper.status = 'under_review';
+      await paper.save();
+    }
+    res.json(paper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
 
-// Submit a review for a paper (not implemented yet)
+// Submit a review for a paper
 router.post('/:id/review', auth, async (req, res) => {
-  return res.status(501).json({ msg: 'Review submission not implemented yet' });
+  try {
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+    const isAssigned = paper.assignedReviewers.map(String).includes(String(req.user.id));
+    if (!isAssigned) return res.status(403).json({ msg: 'Not assigned to review this paper' });
+    const { comments, suggestions, rating } = req.body;
+    if (rating == null) return res.status(400).json({ msg: 'rating is required' });
+    const review = new Review({ paperId: paper._id, reviewerId: req.user.id, comments, suggestions, rating });
+    await review.save();
+    const reviews = await Review.find({ paperId: paper._id });
+    if (reviews.length > 0) {
+      paper.status = 'reviewed';
+      await paper.save();
+    }
+    res.json(review);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+// Get reviews for a paper
+router.get('/:id/reviews', async (req, res) => {
+  try {
+    const reviews = await Review.find({ paperId: req.params.id }).sort({ createdAt: -1 }).populate('reviewerId', '-password');
+    res.json(reviews);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
 
 // Get single paper by id (public)

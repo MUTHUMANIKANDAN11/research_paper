@@ -7,6 +7,7 @@ const PaperSchema = new mongoose.Schema({
   domain: { type: String },
   pdfUrl: { type: String, required: true },
   authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  assignedReviewers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   status: { type: String, enum: ['submitted', 'under_review', 'reviewed', 'accepted', 'rejected'], default: 'submitted' }
 }, { timestamps: true });
 
