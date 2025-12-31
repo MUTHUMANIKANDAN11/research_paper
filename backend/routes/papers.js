@@ -60,6 +60,17 @@ router.get('/approved', async (req, res) => {
   }
 });
 
+// Get all papers (public)
+router.get('/', async (req, res) => {
+  try {
+    const papers = await Paper.find().sort({ createdAt: -1 }).populate('authorId', '-password');
+    res.json(papers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 // Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
