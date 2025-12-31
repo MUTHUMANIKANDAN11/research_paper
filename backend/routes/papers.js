@@ -32,14 +32,33 @@ const upload = multer({ storage, fileFilter });
 router.post('/upload', auth, upload.single('paper'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ msg: 'PDF file required' });
-    const { title, abstract, keywords, domain } = req.body;
+    const { title, abstract, keywords, domain, collaborators } = req.body;
+
+    // normalize collaborators input: accept JSON array, semicolon/comma-separated string, or array
+    let collabs = [];
+    if (collaborators) {
+      if (Array.isArray(collaborators)) collabs = collaborators.map(String);
+      else {
+        try {
+          const parsed = JSON.parse(collaborators);
+          if (Array.isArray(parsed)) collabs = parsed.map(String);
+        } catch (_) {
+          collabs = String(collaborators).split(/[;,]/).map(s => s.trim()).filter(Boolean);
+        }
+      }
+    }
+    // ensure owner is not duplicated in collaborators and remove duplicates
+    const ownerId = String(req.user.id);
+    collabs = [...new Set(collabs.map(String))].filter(id => id && id !== ownerId);
+
     const paper = new Paper({
       title: title || req.file.originalname,
       abstract: abstract || '',
       keywords: keywords ? keywords.split(';').map(s => s.trim()) : [],
       domain: domain || '',
       pdfUrl: `/uploads/${req.file.filename}`,
-      authorId: req.user.id
+      ownerId: ownerId,
+      collaborators: collabs
     });
     await paper.save();
     res.json(paper);
@@ -63,7 +82,7 @@ router.get('/approved', async (req, res) => {
 // Get all papers (public)
 router.get('/', async (req, res) => {
   try {
-    const papers = await Paper.find().sort({ createdAt: -1 }).populate('authorId', '-password');
+    const papers = await Paper.find().sort({ createdAt: -1 }).populate('ownerId', '-password');
     res.json(papers);
   } catch (err) {
     console.error(err);
@@ -74,7 +93,7 @@ router.get('/', async (req, res) => {
 // Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
-    const papers = await Paper.find({ authorId: req.user.id });
+    const papers = await Paper.find({ ownerId: req.user.id });
     res.json(papers);
   } catch (err) {
     console.error(err);
@@ -85,7 +104,7 @@ router.get('/my', auth, async (req, res) => {
 // Get papers assigned to me for review
 router.get('/assigned', auth, async (req, res) => {
   try {
-    const papers = await Paper.find({ assignedReviewers: req.user.id }).sort({ createdAt: -1 }).populate('authorId', '-password');
+    const papers = await Paper.find({ assignedReviewers: req.user.id }).sort({ createdAt: -1 }).populate('ownerId', '-password');
     res.json(papers);
   } catch (err) {
     console.error(err);
