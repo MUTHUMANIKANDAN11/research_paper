@@ -13,6 +13,11 @@ router.post('/papers/:id/assign', auth, async (req, res) => {
     if (!paper) return res.status(404).json({ msg: 'Paper not found' });
     const { reviewerId } = req.body;
     if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
+    // prevent assigning owner or collaborators as reviewer
+    if (String(paper.ownerId) === String(reviewerId)) return res.status(400).json({ msg: 'Cannot assign owner as reviewer' });
+    if ((paper.collaborators || []).map(String).includes(String(reviewerId))) return res.status(400).json({ msg: 'Cannot assign a collaborator as reviewer' });
+    const reviewerUser = await User.findById(reviewerId);
+    if (!reviewerUser) return res.status(404).json({ msg: 'Reviewer user not found' });
     if (!paper.assignedReviewers.map(String).includes(String(reviewerId))) {
       paper.assignedReviewers.push(reviewerId);
       paper.status = 'under_review';
