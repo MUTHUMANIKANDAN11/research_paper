@@ -93,7 +93,11 @@ router.get('/', async (req, res) => {
 // Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
-    const papers = await Paper.find({ ownerId: req.user.id });
+    const userId = req.user.id;
+    const papers = await Paper.find({ $or: [ { ownerId: userId }, { collaborators: userId } ] })
+      .sort({ createdAt: -1 })
+      .populate('ownerId', '-password')
+      .populate('collaborators', '-password');
     res.json(papers);
   } catch (err) {
     console.error(err);
