@@ -16,7 +16,6 @@ export default function Login() {
     setLoading(true)
     try {
       const res = await api.post('/auth/login', { email, password })
-      // support common response shapes
       const token = res?.data?.token || res?.data?.accessToken || res?.data
       if (!token) throw new Error('No token returned from server')
       setToken(token)

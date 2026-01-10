@@ -38,7 +38,6 @@ export default function Paper() {
 
   function ownerId() {
     if (!paper) return null
-    // owner may be an object or an id string
     if (paper.owner) {
       return typeof paper.owner === 'string' ? paper.owner : (paper.owner.id || paper.owner._id || paper.owner.userId || null)
     }

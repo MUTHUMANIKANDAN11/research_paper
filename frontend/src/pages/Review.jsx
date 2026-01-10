@@ -27,7 +27,6 @@ export default function Review() {
       const payload = { paperId, rating, comments, suggestions }
       const res = await api.post('/reviews', payload)
       const created = res?.data
-      // redirect to paper page if possible
       navigate(`/paper/${paperId}`)
     } catch (err) {
       setError(err?.response?.data?.message || err.message || 'Failed to submit review')

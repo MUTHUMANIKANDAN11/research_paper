@@ -14,7 +14,6 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/papers', require('./routes/papers'));
 app.use('/api/admin', require('./routes/admin'));
 
-// Test route
 app.get('/api/test', (req, res) => {
 	res.json({ msg: 'API is working' });
 });

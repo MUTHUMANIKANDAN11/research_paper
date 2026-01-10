@@ -28,13 +28,11 @@ function fileFilter(req, file, cb) {
 
 const upload = multer({ storage, fileFilter });
 
-// Upload a paper
 router.post('/upload', auth, upload.single('paper'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ msg: 'PDF file required' });
     const { title, abstract, keywords, domain, collaborators } = req.body;
 
-    // normalize collaborators input: accept JSON array, semicolon/comma-separated string, or array
     let collabs = [];
     if (collaborators) {
       if (Array.isArray(collaborators)) collabs = collaborators.map(String);
@@ -47,7 +45,7 @@ router.post('/upload', auth, upload.single('paper'), async (req, res) => {
         }
       }
     }
-    // ensure owner is not duplicated in collaborators and remove duplicates
+    
     const ownerId = String(req.user.id);
     collabs = [...new Set(collabs.map(String))].filter(id => id && id !== ownerId);
 
@@ -68,7 +66,6 @@ router.post('/upload', auth, upload.single('paper'), async (req, res) => {
   }
 });
 
-// Get all approved papers (public)
 router.get('/approved', async (req, res) => {
   try {
     const papers = await Paper.find({ status: 'accepted' }).sort({ createdAt: -1 });
@@ -79,7 +76,6 @@ router.get('/approved', async (req, res) => {
   }
 });
 
-// Get all papers (public)
 router.get('/', async (req, res) => {
   try {
     const papers = await Paper.find().sort({ createdAt: -1 }).populate('ownerId', '-password');
@@ -90,7 +86,6 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Get my uploaded papers
 router.get('/my', auth, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -105,7 +100,6 @@ router.get('/my', auth, async (req, res) => {
   }
 });
 
-// Get papers assigned to me for review
 router.get('/assigned', auth, async (req, res) => {
   try {
     const papers = await Paper.find({ assignedReviewers: req.user.id }).sort({ createdAt: -1 }).populate('ownerId', '-password');
@@ -116,7 +110,6 @@ router.get('/assigned', auth, async (req, res) => {
   }
 });
 
-// Admin: assign reviewer
 router.post('/:id/assign', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
@@ -125,7 +118,6 @@ router.post('/:id/assign', auth, async (req, res) => {
     if (!paper) return res.status(404).json({ msg: 'Paper not found' });
     const { reviewerId } = req.body;
     if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
-    // prevent assigning owner or collaborators as reviewer
     if (String(paper.ownerId) === String(reviewerId)) return res.status(400).json({ msg: 'Cannot assign owner as reviewer' });
     if ((paper.collaborators || []).map(String).includes(String(reviewerId))) return res.status(400).json({ msg: 'Cannot assign a collaborator as reviewer' });
     const reviewerUser = await User.findById(reviewerId);
@@ -142,7 +134,6 @@ router.post('/:id/assign', auth, async (req, res) => {
   }
 });
 
-// Submit a review for a paper
 router.post('/:id/review', auth, async (req, res) => {
   try {
     const paper = await Paper.findById(req.params.id);
@@ -165,7 +156,6 @@ router.post('/:id/review', auth, async (req, res) => {
   }
 });
 
-// Get reviews for a paper
 router.get('/:id/reviews', async (req, res) => {
   try {
     const reviews = await Review.find({ paperId: req.params.id }).sort({ createdAt: -1 }).populate('reviewerId', '-password');
@@ -176,7 +166,6 @@ router.get('/:id/reviews', async (req, res) => {
   }
 });
 
-// Get single paper by id (public)
 router.get('/:id', async (req, res) => {
   try {
     const paper = await Paper.findById(req.params.id).populate('authorId', '-password');

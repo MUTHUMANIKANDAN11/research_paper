@@ -2,7 +2,6 @@ const Paper = require('../models/Paper');
 
 module.exports = async function (req, res, next) {
   try {
-    // Expect paper id in params, body, or query
     const paperId = req.params.id || req.body.paperId || req.body.id || req.query.paperId || req.query.id;
     if (!paperId) return res.status(400).json({ msg: 'Paper id required' });
 
@@ -17,7 +16,6 @@ module.exports = async function (req, res, next) {
 
     if (!isOwner && !isCollaborator) return res.status(403).json({ msg: 'Access denied' });
 
-    // attach paper to request for downstream handlers
     req.paper = paper;
     next();
   } catch (err) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
+import PaperSummary from '../components/PaperSummary'
 
 export default function Dashboard() {
   const [assigned, setAssigned] = useState([])
@@ -36,32 +37,18 @@ export default function Dashboard() {
         {!loading && assigned.length === 0 && <p>No papers assigned to you.</p>}
 
         {assigned.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left' }}>Title</th>
-                <th style={{ textAlign: 'left' }}>Owner</th>
-                <th>Status</th>
-                <th>Assigned</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {assigned.map((p) => (
-                <tr key={p._id} style={{ borderTop: '1px solid #ddd' }}>
-                  <td>{p.title}</td>
-                  <td>{p.ownerId?.name || p.ownerId?.email || '—'}</td>
-                  <td style={{ textTransform: 'capitalize' }}>{p.status || 'n/a'}</td>
-                  <td>{new Date(p.createdAt).toLocaleString()}</td>
-                  <td>
-                    <Link to={`/paper/${p._id}`}>View</Link>
-                    {' | '}
-                    <Link to={`/review?paperId=${p._id}`}>Submit Review</Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div>
+            {assigned.map((p) => (
+              <PaperSummary
+                key={p._id}
+                paper={p}
+                actions={[
+                  { label: 'View', href: `/paper/${p._id}` },
+                  { label: 'Submit Review', href: `/review?paperId=${p._id}` },
+                ]}
+              />
+            ))}
+          </div>
         )}
       </section>
     </div>

@@ -4,7 +4,6 @@ const auth = require('../middleware/auth');
 const Paper = require('../models/Paper');
 const User = require('../models/User');
 
-// Assign a reviewer to a paper (admin only)
 router.post('/papers/:id/assign', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
@@ -13,7 +12,6 @@ router.post('/papers/:id/assign', auth, async (req, res) => {
     if (!paper) return res.status(404).json({ msg: 'Paper not found' });
     const { reviewerId } = req.body;
     if (!reviewerId) return res.status(400).json({ msg: 'reviewerId required' });
-    // prevent assigning owner or collaborators as reviewer
     if (String(paper.ownerId) === String(reviewerId)) return res.status(400).json({ msg: 'Cannot assign owner as reviewer' });
     if ((paper.collaborators || []).map(String).includes(String(reviewerId))) return res.status(400).json({ msg: 'Cannot assign a collaborator as reviewer' });
     const reviewerUser = await User.findById(reviewerId);
@@ -30,7 +28,6 @@ router.post('/papers/:id/assign', auth, async (req, res) => {
   }
 });
 
-// Get all users (admin only)
 router.get('/users', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
@@ -43,7 +40,6 @@ router.get('/users', auth, async (req, res) => {
   }
 });
 
-// Assign reviewer by paperId (admin only) - convenience endpoint
 router.post('/assign-reviewer', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
@@ -52,7 +48,6 @@ router.post('/assign-reviewer', auth, async (req, res) => {
     if (!paperId || !reviewerId) return res.status(400).json({ msg: 'paperId and reviewerId are required' });
     const paper = await Paper.findById(paperId);
     if (!paper) return res.status(404).json({ msg: 'Paper not found' });
-    // prevent assigning owner or collaborators as reviewer
     if (String(paper.ownerId) === String(reviewerId)) return res.status(400).json({ msg: 'Cannot assign owner as reviewer' });
     if ((paper.collaborators || []).map(String).includes(String(reviewerId))) return res.status(400).json({ msg: 'Cannot assign a collaborator as reviewer' });
     const reviewerUser = await User.findById(reviewerId);

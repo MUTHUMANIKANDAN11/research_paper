@@ -28,7 +28,6 @@ export default function Upload() {
       try {
         const res = await api.get('/admin/users')
         if (!mounted) return
-        // assume res.data is array of users
         setUsers(res.data || [])
       } catch (err) {
         console.error('Failed to fetch users', err)
@@ -64,7 +63,6 @@ export default function Upload() {
       form.append('keywords', keywords)
       form.append('domain', domain)
       form.append('file', file)
-      // append collaborators as collaborators[]
       for (const id of selectedCollaborators) {
         form.append('collaborators[]', id)
       }

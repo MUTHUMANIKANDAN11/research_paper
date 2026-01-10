@@ -5,7 +5,6 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/',
 })
 
-// Attach JWT from token util to Authorization header for every request
 api.interceptors.request.use(
   (config) => {
     try {
@@ -15,7 +14,7 @@ api.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`
       }
     } catch (e) {
-      // ignore errors in non-browser environments
+      console.error('Failed to set auth token in request', e);
     }
     return config
   },
