@@ -43,4 +43,30 @@ router.get('/users', auth, async (req, res) => {
   }
 });
 
+// Assign reviewer by paperId (admin only) - convenience endpoint
+router.post('/assign-reviewer', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    const { paperId, reviewerId } = req.body;
+    if (!paperId || !reviewerId) return res.status(400).json({ msg: 'paperId and reviewerId are required' });
+    const paper = await Paper.findById(paperId);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+    // prevent assigning owner or collaborators as reviewer
+    if (String(paper.ownerId) === String(reviewerId)) return res.status(400).json({ msg: 'Cannot assign owner as reviewer' });
+    if ((paper.collaborators || []).map(String).includes(String(reviewerId))) return res.status(400).json({ msg: 'Cannot assign a collaborator as reviewer' });
+    const reviewerUser = await User.findById(reviewerId);
+    if (!reviewerUser) return res.status(404).json({ msg: 'Reviewer user not found' });
+    if (!paper.assignedReviewers.map(String).includes(String(reviewerId))) {
+      paper.assignedReviewers.push(reviewerId);
+      paper.status = 'under_review';
+      await paper.save();
+    }
+    res.json(paper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;
