@@ -177,5 +177,36 @@ router.get('/:id', async (req, res) => {
     res.status(500).send('Server error');
   }
 });
+  // Delete a paper (owner or admin)
+  router.delete('/:id', auth, async (req, res) => {
+    try {
+      const paper = await Paper.findById(req.params.id);
+      if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+
+      const requester = await User.findById(req.user.id);
+      const isOwner = String(paper.ownerId) === String(req.user.id);
+      const isAdmin = requester && requester.role === 'admin';
+      if (!isOwner && !isAdmin) return res.status(403).json({ msg: 'Not authorized to delete this paper' });
+
+      // delete associated reviews
+      await Review.deleteMany({ paperId: paper._id });
+
+      // attempt to delete uploaded file from disk
+      try {
+        const relPath = String(paper.pdfUrl || '').replace(/^\//, ''); // remove leading slash
+        const filePath = path.join(process.cwd(), 'backend', relPath);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      } catch (e) {
+        // non-fatal
+        console.warn('Failed to remove paper file:', e && e.message);
+      }
+
+      await paper.remove();
+      res.json({ msg: 'Paper deleted' });
+    } catch (err) {
+      console.error(err);
+      res.status(500).send('Server error');
+    }
+  });
 
 module.exports = router;
