@@ -78,7 +78,10 @@ router.get('/approved', async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const papers = await Paper.find().sort({ createdAt: -1 }).populate('ownerId', '-password');
+    const papers = await Paper.find().sort({ createdAt: -1 })
+      .populate('ownerId', '-password')
+      .populate('collaborators', '-password')
+      .populate('assignedReviewers', '-password');
     res.json(papers);
   } catch (err) {
     console.error(err);
