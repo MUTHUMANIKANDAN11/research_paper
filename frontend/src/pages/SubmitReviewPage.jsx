@@ -21,7 +21,7 @@ const SubmitReviewPage = () => {
     const fetchPaper = async () => {
       try {
         const data = await papersService.getPaperById(id);
-        setPaper(data.paper);
+        setPaper(data);
       } catch (err) {
         error('Failed to load paper details');
       } finally {
@@ -102,8 +102,8 @@ const SubmitReviewPage = () => {
                   >
                     <Star
                       className={`w-8 h-8 ${rating <= formData.rating
-                          ? 'text-yellow-500 fill-yellow-500'
-                          : 'text-gray-300'
+                        ? 'text-yellow-500 fill-yellow-500'
+                        : 'text-gray-300'
                         }`}
                     />
                   </button>

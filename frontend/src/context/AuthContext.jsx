@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }) => {
       if (token) {
         try {
           const userData = await authService.getMe();
-          setUser(userData.user);
+          setUser(userData);
         } catch (error) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');

@@ -38,7 +38,7 @@ const UploadPaperPage = () => {
       const data = new FormData();
       data.append('title', formData.title);
       data.append('abstract', formData.abstract);
-      data.append('pdf', file);
+      data.append('paper', file);
 
       await papersService.uploadPaper(data);
       success('Paper uploaded successfully!');

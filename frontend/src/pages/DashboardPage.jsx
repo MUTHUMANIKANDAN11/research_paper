@@ -21,8 +21,8 @@ const DashboardPage = () => {
         ]);
 
         setStats({
-          myPapers: myPapers.papers?.length || 0,
-          assignedPapers: assignedPapers.papers?.length || 0,
+          myPapers: Array.isArray(myPapers) ? myPapers.length : 0,
+          assignedPapers: Array.isArray(assignedPapers) ? assignedPapers.length : 0,
         });
       } catch (err) {
         error('Failed to load dashboard data');

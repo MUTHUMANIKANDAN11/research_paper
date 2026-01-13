@@ -168,7 +168,7 @@ router.get('/:id/reviews', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const paper = await Paper.findById(req.params.id).populate('authorId', '-password');
+    const paper = await Paper.findById(req.params.id).populate('ownerId', '-password').populate('collaborators', '-password');
     if (!paper) return res.status(404).json({ msg: 'Paper not found' });
     res.json(paper);
   } catch (err) {
@@ -201,7 +201,7 @@ router.delete('/:id', auth, async (req, res) => {
       console.warn('Failed to remove paper file:', e && e.message);
     }
 
-    await paper.remove();
+    await Paper.deleteOne({ _id: paper._id });
     res.json({ msg: 'Paper deleted' });
   } catch (err) {
     console.error(err);

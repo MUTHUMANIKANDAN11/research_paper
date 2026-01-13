@@ -19,12 +19,12 @@ const PaperDetailsPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const paperData = await papersService.getPaperById(id);
-        setPaper(paperData.paper);
+        const data = await papersService.getPaperById(id);
+        setPaper(data);
 
         try {
           const reviewsData = await papersService.getPaperReviews(id);
-          setReviews(reviewsData.reviews || []);
+          setReviews(Array.isArray(reviewsData) ? reviewsData : []);
         } catch (err) {
           setReviews([]);
         }
@@ -37,6 +37,13 @@ const PaperDetailsPage = () => {
 
     fetchData();
   }, [id, error]);
+
+  const getPdfUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api$/, '');
+    return `${baseUrl}${url}`;
+  };
 
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this paper?')) return;
@@ -67,10 +74,9 @@ const PaperDetailsPage = () => {
 
   const canDelete = () => {
     if (isAdmin) return true;
-    if (typeof paper.ownerId === 'object') {
-      return paper.ownerId._id === user?._id;
-    }
-    return paper.ownerId === user?._id;
+    const userId = user?.id || user?._id;
+    const paperOwnerId = paper.ownerId?._id || paper.ownerId;
+    return userId && paperOwnerId && String(userId) === String(paperOwnerId);
   };
 
   if (loading) {
@@ -114,7 +120,14 @@ const PaperDetailsPage = () => {
           <div className="flex items-center gap-6 text-sm text-gray-600 mb-6 pb-6 border-b border-gray-200">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4" />
-              <span>{getOwnerName()}</span>
+              <span>
+                {getOwnerName()}
+                {paper.collaborators?.length > 0 && (
+                  <span className="text-gray-500 ml-1">
+                    , {paper.collaborators.map((c) => c.name || c).join(', ')}
+                  </span>
+                )}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4" />
@@ -129,17 +142,25 @@ const PaperDetailsPage = () => {
 
           {paper.pdfUrl && (
             <div className="mb-8">
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">View PDF</h2>
-              <div className="flex gap-3">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">Paper Document</h2>
                 <a
-                  href={`${import.meta.env.VITE_API_BASE || 'http://localhost:5000'}${paper.pdfUrl}`}
+                  href={getPdfUrl(paper.pdfUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2"
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2 text-sm font-medium"
                 >
                   <Download className="w-4 h-4" />
-                  View PDF
+                  Download PDF
                 </a>
+              </div>
+
+              <div className="w-full h-[800px] bg-gray-100 rounded-xl border border-gray-200 overflow-hidden">
+                <iframe
+                  src={getPdfUrl(paper.pdfUrl)}
+                  className="w-full h-full"
+                  title="Paper Preview"
+                />
               </div>
             </div>
           )}

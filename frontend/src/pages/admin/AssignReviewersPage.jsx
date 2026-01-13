@@ -23,7 +23,7 @@ const AssignReviewersPage = () => {
           papersService.getAllPapers(),
           adminService.getUsers(),
         ]);
-        setPapers(papersData.papers || []);
+        setPapers(Array.isArray(papersData) ? papersData : []);
         setUsers(usersData.users?.filter((u) => u.role !== 'admin') || []);
       } catch (err) {
         error('Failed to load data');

@@ -16,7 +16,7 @@ const AssignedPapersPage = () => {
     const fetchPapers = async () => {
       try {
         const data = await papersService.getAssignedPapers();
-        setPapers(data.papers || []);
+        setPapers(Array.isArray(data) ? data : []);
       } catch (err) {
         error('Failed to load assigned papers');
       } finally {
