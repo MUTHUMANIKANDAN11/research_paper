@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Users, FileText, ClipboardList } from 'lucide-react';
+import { Users, FileText, ChevronRight } from 'lucide-react';
 
 const AdminDashboard = () => {
   return (
@@ -34,19 +34,6 @@ const AdminDashboard = () => {
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Manage Papers</h3>
             <p className="text-sm text-gray-600">
               View and manage all submitted research papers
-            </p>
-          </Link>
-
-          <Link
-            to="/admin/assign-reviewers"
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 hover:shadow-md hover:border-gray-300 transition-all"
-          >
-            <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-4">
-              <ClipboardList className="w-6 h-6 text-yellow-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Assign Reviewers</h3>
-            <p className="text-sm text-gray-600">
-              Assign reviewers to papers for peer review
             </p>
           </Link>
         </div>
