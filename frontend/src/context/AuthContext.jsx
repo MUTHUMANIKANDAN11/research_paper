@@ -1,54 +1,67 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
-import api from '../api/axios'
-import { getToken, setToken, removeToken, getUserFromToken } from '../api/token'
+import { createContext, useContext, useState, useEffect } from 'react';
+import { authService } from '../services/auth';
 
-const AuthContext = createContext(null)
+const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return context;
+};
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const t = getToken()
-      if (t) {
-        const payload = getUserFromToken()
-        setUser(payload)
+    const initAuth = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const userData = await authService.getMe();
+          setUser(userData.user);
+        } catch (error) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+        }
       }
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+      setLoading(false);
+    };
 
-  async function login(email, password) {
-    const res = await api.post('/auth/login', { email, password })
-    const token = res?.data?.token || res?.data?.accessToken || res?.data
-    if (!token) throw new Error('No token returned from server')
-    setToken(token)
-    const payload = getUserFromToken()
-    setUser(payload)
-    return token
-  }
+    initAuth();
+  }, []);
 
-  function logout() {
-    removeToken()
-    setUser(null)
-  }
+  const login = async (credentials) => {
+    const data = await authService.login(credentials);
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    return data;
+  };
+
+  const register = async (userData) => {
+    const data = await authService.register(userData);
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    return data;
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+  };
 
   const value = {
     user,
-    setUser,
-    login,
-    logout,
     loading,
+    login,
+    register,
+    logout,
     isAuthenticated: !!user,
-  }
+    isAdmin: user?.role === 'admin',
+  };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  return useContext(AuthContext)
-}
-
-export default AuthContext
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

@@ -8,7 +8,7 @@ const Paper = require('../models/Paper');
 const Review = require('../models/Review');
 const User = require('../models/User');
 
-const uploadDir = path.join(process.cwd(), 'backend', 'uploads');
+const uploadDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
@@ -45,7 +45,7 @@ router.post('/upload', auth, upload.single('paper'), async (req, res) => {
         }
       }
     }
-    
+
     const ownerId = String(req.user.id);
     collabs = [...new Set(collabs.map(String))].filter(id => id && id !== ownerId);
 
@@ -89,7 +89,7 @@ router.get('/', async (req, res) => {
 router.get('/my', auth, async (req, res) => {
   try {
     const userId = req.user.id;
-    const papers = await Paper.find({ $or: [ { ownerId: userId }, { collaborators: userId } ] })
+    const papers = await Paper.find({ $or: [{ ownerId: userId }, { collaborators: userId }] })
       .sort({ createdAt: -1 })
       .populate('ownerId', '-password')
       .populate('collaborators', '-password');
@@ -177,36 +177,36 @@ router.get('/:id', async (req, res) => {
     res.status(500).send('Server error');
   }
 });
-  // Delete a paper (owner or admin)
-  router.delete('/:id', auth, async (req, res) => {
+// Delete a paper (owner or admin)
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+
+    const requester = await User.findById(req.user.id);
+    const isOwner = String(paper.ownerId) === String(req.user.id);
+    const isAdmin = requester && requester.role === 'admin';
+    if (!isOwner && !isAdmin) return res.status(403).json({ msg: 'Not authorized to delete this paper' });
+
+    // delete associated reviews
+    await Review.deleteMany({ paperId: paper._id });
+
+    // attempt to delete uploaded file from disk
     try {
-      const paper = await Paper.findById(req.params.id);
-      if (!paper) return res.status(404).json({ msg: 'Paper not found' });
-
-      const requester = await User.findById(req.user.id);
-      const isOwner = String(paper.ownerId) === String(req.user.id);
-      const isAdmin = requester && requester.role === 'admin';
-      if (!isOwner && !isAdmin) return res.status(403).json({ msg: 'Not authorized to delete this paper' });
-
-      // delete associated reviews
-      await Review.deleteMany({ paperId: paper._id });
-
-      // attempt to delete uploaded file from disk
-      try {
-        const relPath = String(paper.pdfUrl || '').replace(/^\//, ''); // remove leading slash
-        const filePath = path.join(process.cwd(), 'backend', relPath);
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      } catch (e) {
-        // non-fatal
-        console.warn('Failed to remove paper file:', e && e.message);
-      }
-
-      await paper.remove();
-      res.json({ msg: 'Paper deleted' });
-    } catch (err) {
-      console.error(err);
-      res.status(500).send('Server error');
+      const relPath = String(paper.pdfUrl || '').replace(/^\//, ''); // remove leading slash
+      const filePath = path.join(process.cwd(), relPath);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    } catch (e) {
+      // non-fatal
+      console.warn('Failed to remove paper file:', e && e.message);
     }
-  });
+
+    await paper.remove();
+    res.json({ msg: 'Paper deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
 
 module.exports = router;
