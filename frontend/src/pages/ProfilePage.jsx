@@ -52,13 +52,14 @@ const ProfilePage = () => {
             const updateData = { name: formData.name };
             if (formData.password) {
                 updateData.password = formData.password;
+                updateData.currentPassword = formData.currentPassword;
             }
 
             const updatedUser = await authService.updateProfile(updateData);
             updateUser(updatedUser);
             success('Profile updated successfully');
             setIsEditModalOpen(false);
-            setFormData(prev => ({ ...prev, password: '', confirmPassword: '' }));
+            setFormData(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
         } catch (err) {
             error(err.response?.data?.msg || 'Failed to update profile');
         } finally {
