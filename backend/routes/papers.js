@@ -113,6 +113,20 @@ router.get('/assigned', auth, async (req, res) => {
   }
 });
 
+router.get('/reviewed', auth, async (req, res) => {
+  try {
+    const reviews = await Review.find({ reviewerId: req.user.id });
+    const paperIds = [...new Set(reviews.map(r => r.paperId))];
+    const papers = await Paper.find({ _id: { $in: paperIds } })
+      .sort({ createdAt: -1 })
+      .populate('ownerId', '-password');
+    res.json(papers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 router.post('/:id/assign', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);

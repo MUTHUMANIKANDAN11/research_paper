@@ -30,6 +30,11 @@ export const papersService = {
     return response.data;
   },
 
+  getReviewedPapers: async () => {
+    const response = await api.get('/papers/reviewed');
+    return response.data;
+  },
+
   getPaperById: async (id) => {
     const response = await api.get(`/papers/${id}`);
     return response.data;
