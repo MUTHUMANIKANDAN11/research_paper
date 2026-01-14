@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { BookOpen, FileText, Users, CheckCircle } from 'lucide-react';
 
 const LandingPage = () => {
+  const { isAuthenticated } = useAuth();
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -15,7 +17,7 @@ const LandingPage = () => {
           </p>
           <div className="flex items-center justify-center gap-4">
             <Link
-              to="/register"
+              to={isAuthenticated ? '/dashboard' : '/register'}
               className="px-8 py-3 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors"
             >
               Get Started
@@ -95,7 +97,7 @@ const LandingPage = () => {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 
