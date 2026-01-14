@@ -24,7 +24,8 @@ const RegisterPage = () => {
     'Electrical Engineering',
     'Biotechnology',
     'Artificial Intelligence & Data Science',
-    'Other'
+    'Other',
+    'None'
   ];
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -75,7 +76,7 @@ const RegisterPage = () => {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
-                placeholder="John Doe"
+                placeholder="Enter your full name"
               />
             </div>
 

@@ -40,6 +40,31 @@ router.get('/users', auth, async (req, res) => {
   }
 });
 
+router.put('/users/:id', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+
+    const { department, institution, role } = req.body;
+    const updateData = {};
+    if (department !== undefined) updateData.department = department;
+    if (institution !== undefined) updateData.institution = institution;
+    if (role !== undefined) updateData.role = role;
+
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { $set: updateData },
+      { new: true }
+    ).select('-password');
+
+    if (!user) return res.status(404).json({ msg: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 router.post('/assign-reviewer', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
