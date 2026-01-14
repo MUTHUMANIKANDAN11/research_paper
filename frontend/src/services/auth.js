@@ -25,4 +25,9 @@ export const authService = {
     const response = await api.put('/auth/profile', userData);
     return response.data;
   },
+
+  getAllUsers: async () => {
+    const response = await api.get('/auth/users');
+    return response.data;
+  },
 };

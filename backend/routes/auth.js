@@ -124,4 +124,18 @@ router.put('/profile', auth, async (req, res) => {
   }
 });
 
+// Search users for collaboration
+router.get('/users', auth, async (req, res) => {
+  try {
+    // Exclude current user
+    const users = await User.find({ _id: { $ne: req.user.id } })
+      .select('name email')
+      .sort('name');
+    res.json(users);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;
