@@ -247,13 +247,32 @@ const PaperDetailsPage = () => {
           <div className="flex items-center gap-6 text-sm text-gray-600 mb-6 pb-6 border-b border-gray-200">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4" />
-              <span>Owner: {getOwnerName()}</span>
+              <span>
+                Owner: {(() => {
+                  const ownerName = getOwnerName();
+                  const isMe = user && paper.ownerId && String(user.id) === String(paper.ownerId._id || paper.ownerId);
+                  return isMe ? (
+                    <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-medium">{ownerName}</span>
+                  ) : ownerName;
+                })()}
+              </span>
             </div>
             {paper.collaborators?.length > 0 && (
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4" />
                 <span>
-                  Collaborators: {paper.collaborators.map((c) => c.name || c).join(', ')}
+                  Collaborators: {paper.collaborators.map((c, idx) => {
+                    const name = c.name || c;
+                    const isMe = user && String(user.id) === String(c._id || c);
+                    return (
+                      <span key={idx}>
+                        {isMe ? (
+                          <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-medium">{name}</span>
+                        ) : name}
+                        {idx < paper.collaborators.length - 1 && ', '}
+                      </span>
+                    );
+                  })}
                 </span>
               </div>
             )}
