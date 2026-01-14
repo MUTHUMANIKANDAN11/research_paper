@@ -58,4 +58,10 @@ export const papersService = {
     const response = await api.put(`/papers/${id}/collaborators`, { collaborators: collaboratorIds });
     return response.data;
   },
+  uploadNewVersion: async (id, formData) => {
+    const response = await api.post(`/papers/${id}/version`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return response.data;
+  },
 };

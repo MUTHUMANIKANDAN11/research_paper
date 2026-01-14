@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { papersService } from '../services/papers';
 import { useToast } from '../context/ToastContext';
@@ -8,7 +8,7 @@ import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
 import { adminService } from '../services/admin';
 import Modal from '../components/Modal';
-import { FileText, User, Users, Calendar, Download, Trash2, Star, UserPlus, UserCheck, Search, Plus, X } from 'lucide-react';
+import { FileText, User, Users, Calendar, Download, Trash2, Star, UserPlus, UserCheck, Search, Plus, X, Upload, History } from 'lucide-react';
 
 const PaperDetailsPage = () => {
   const { id } = useParams();
@@ -29,6 +29,42 @@ const PaperDetailsPage = () => {
   const { error, success } = useToast();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+
+  const isOwner = user && paper?.ownerId && String(user.id || user._id) === String(paper.ownerId._id || paper.ownerId);
+  const isCollaborator = user && paper?.collaborators && paper.collaborators.some(c => String(c._id || c) === String(user.id || user._id));
+  const isReviewer = user && paper?.assignedReviewers && paper.assignedReviewers.some(r => String(r._id || r) === String(user.id || user._id));
+  const canSeeVersions = isOwner || isCollaborator || isReviewer || isAdmin;
+  const canUploadVersion = isOwner || isCollaborator;
+
+  const handleVersionUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      error('Only PDF files are allowed');
+      return;
+    }
+
+    if (!window.confirm('Upload new version? This will become the current version.')) {
+      e.target.value = null;
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('paper', file);
+      const updated = await papersService.uploadNewVersion(paper._id, formData);
+      setPaper(updated);
+      success('New version uploaded successfully');
+    } catch (err) {
+      error(err.response?.data?.msg || 'Failed to upload version');
+    } finally {
+      setSubmitting(false);
+      e.target.value = null;
+    }
+  };
 
   // ... (useEffect remains same) ...
 
@@ -228,6 +264,7 @@ const PaperDetailsPage = () => {
               <div className="flex items-center gap-3 mb-4">
                 <FileText className="w-6 h-6 text-gray-600" />
                 <h1 className="text-3xl font-bold text-gray-900">{paper.title}</h1>
+                <span className="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full font-medium ml-2 self-center">v{paper.version || 1}</span>
               </div>
               {isAdmin ? (
                 <div className="flex items-center gap-3">
@@ -292,6 +329,26 @@ const PaperDetailsPage = () => {
                     Manage Collaborators
                   </button>
                 )}
+
+                {canUploadVersion && (
+                  <>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="application/pdf"
+                      onChange={handleVersionUpload}
+                    />
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                    >
+                      <Upload className="w-4 h-4" />
+                      Update PDF
+                    </button>
+                  </>
+                )}
+
                 {canDelete() && (
                   <button
                     onClick={handleDelete}
@@ -409,6 +466,34 @@ const PaperDetailsPage = () => {
                   className="w-full h-full"
                   title="Paper Preview"
                 />
+              </div>
+            </div>
+          )}
+
+          {canSeeVersions && paper.versions && paper.versions.length > 0 && (
+            <div className="mb-8 border-t border-gray-200 pt-8">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <History className="w-5 h-5 text-gray-600" />
+                Version History
+              </h2>
+              <div className="space-y-3">
+                {paper.versions.slice().reverse().map((ver, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded font-medium">v{ver.version}</span>
+                      <span className="text-sm text-gray-600">{formatDate(ver.uploadedAt)}</span>
+                    </div>
+                    <a
+                      href={getPdfUrl(ver.pdfUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download
+                    </a>
+                  </div>
+                ))}
               </div>
             </div>
           )}

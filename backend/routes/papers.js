@@ -247,6 +247,47 @@ router.get('/:id', async (req, res) => {
     res.status(500).send('Server error');
   }
 });
+
+router.post('/:id/version', auth, upload.single('paper'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ msg: 'PDF file required' });
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+
+    const isOwner = String(paper.ownerId) === String(req.user.id);
+    const isCollaborator = paper.collaborators && paper.collaborators.map(String).includes(String(req.user.id));
+
+    if (!isOwner && !isCollaborator) {
+      // Remove uploaded file to save space
+      if (req.file) fs.unlinkSync(req.file.path);
+      return res.status(403).json({ msg: 'Not authorized' });
+    }
+
+    // Save previous version
+    paper.versions.push({
+      version: paper.version || 1,
+      pdfUrl: paper.pdfUrl,
+      uploadedAt: paper.updatedAt || paper.createdAt
+    });
+
+    // Update to new version
+    paper.pdfUrl = `/uploads/${req.file.filename}`;
+    paper.version = (paper.version || 1) + 1;
+
+    await paper.save();
+
+    const updatedHelper = await Paper.findById(paper._id)
+      .populate('ownerId', '-password')
+      .populate('collaborators', '-password')
+      .populate('assignedReviewers', '-password');
+
+    res.json(updatedHelper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 // Delete a paper (owner or admin)
 router.delete('/:id', auth, async (req, res) => {
   try {
