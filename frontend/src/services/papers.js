@@ -54,4 +54,8 @@ export const papersService = {
     const response = await api.delete(`/papers/${id}`);
     return response.data;
   },
+  addCollaborators: async (id, collaboratorIds) => {
+    const response = await api.put(`/papers/${id}/collaborators`, { collaborators: collaboratorIds });
+    return response.data;
+  },
 };

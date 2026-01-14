@@ -173,6 +173,59 @@ router.post('/:id/review', auth, async (req, res) => {
   }
 });
 
+router.put('/:id/collaborators', auth, async (req, res) => {
+  try {
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) return res.status(404).json({ msg: 'Paper not found' });
+
+    if (String(paper.ownerId) !== String(req.user.id)) {
+      return res.status(403).json({ msg: 'Not authorized' });
+    }
+
+    const { collaborators } = req.body;
+    let newCollabs = [];
+    if (Array.isArray(collaborators)) {
+      newCollabs = collaborators;
+    } else if (collaborators) {
+      newCollabs = [collaborators];
+    }
+
+    // Filter valid IDs and ensure not owner
+    const validCollabs = [];
+    for (const id of newCollabs) {
+      if (id && String(id) !== String(req.user.id)) {
+        // Verify user exists
+        const userExists = await User.findById(id);
+        if (userExists) validCollabs.push(String(id));
+      }
+    }
+
+    // Merge with existing or Replace?
+    // "Add collaborators" usually means appending, but if I want to allow removing, replacing the list is easier for frontend state sync.
+    // But if I only have "Add" UI, appending is safer.
+    // However, the request implies "add", so I'll interpret "Add to existing".
+    // But if I want to support "Edit", I should probably support replacement or specific add/remove APIs.
+    // Let's implement "Add unique".
+
+    const existing = paper.collaborators.map(String);
+    const updated = [...new Set([...existing, ...validCollabs])];
+
+    paper.collaborators = updated;
+    await paper.save();
+
+    // Return updated paper with populated fields
+    const updatedPaper = await Paper.findById(paper._id)
+      .populate('ownerId', '-password')
+      .populate('collaborators', '-password')
+      .populate('assignedReviewers', '-password');
+
+    res.json(updatedPaper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 router.get('/:id/reviews', async (req, res) => {
   try {
     const reviews = await Review.find({ paperId: req.params.id }).sort({ createdAt: -1 }).populate('reviewerId', '-password');

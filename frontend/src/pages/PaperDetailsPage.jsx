@@ -3,11 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { papersService } from '../services/papers';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../services/auth';
 import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
 import { adminService } from '../services/admin';
 import Modal from '../components/Modal';
-import { FileText, User, Users, Calendar, Download, Trash2, Star, UserPlus, UserCheck } from 'lucide-react';
+import { FileText, User, Users, Calendar, Download, Trash2, Star, UserPlus, UserCheck, Search, Plus, X } from 'lucide-react';
 
 const PaperDetailsPage = () => {
   const { id } = useParams();
@@ -18,9 +19,59 @@ const PaperDetailsPage = () => {
   const [selectedReviewer, setSelectedReviewer] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Collaborator Management State
+  const [isCollaboratorModalOpen, setIsCollaboratorModalOpen] = useState(false);
+  const [collaboratorUsers, setCollaboratorUsers] = useState([]);
+  const [collaboratorSearchTerm, setCollaboratorSearchTerm] = useState('');
+  const [selectedNewCollaborators, setSelectedNewCollaborators] = useState([]);
+
   const { error, success } = useToast();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  // ... (useEffect remains same) ...
+
+  const handleOpenCollaboratorModal = async () => {
+    setIsCollaboratorModalOpen(true);
+    setCollaboratorSearchTerm('');
+    setSelectedNewCollaborators([]);
+    if (collaboratorUsers.length === 0) {
+      try {
+        const data = await authService.getAllUsers();
+        setCollaboratorUsers(data);
+      } catch (err) {
+        console.error('Failed to load users');
+      }
+    }
+  };
+
+  const handleAddCollaborators = async () => {
+    if (selectedNewCollaborators.length === 0) return;
+    setSubmitting(true);
+    try {
+      const ids = selectedNewCollaborators.map(u => u._id);
+      const updatedPaper = await papersService.addCollaborators(paper._id, ids);
+      setPaper(updatedPaper);
+      success('Collaborators added successfully');
+      setIsCollaboratorModalOpen(false);
+    } catch (err) {
+      error(err.response?.data?.message || 'Failed to add collaborators');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredCollaboratorUsers = collaboratorUsers.filter(u => {
+    // Exclude current owner
+    if (String(u._id) === String(paper?.ownerId?._id || paper?.ownerId)) return false;
+    // Exclude existing collaborators
+    const existingIds = (paper?.collaborators || []).map(c => String(c._id || c));
+    if (existingIds.includes(String(u._id))) return false;
+    // Filter by search
+    const term = collaboratorSearchTerm.toLowerCase();
+    return u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term);
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -231,6 +282,16 @@ const PaperDetailsPage = () => {
                     Assign Reviewer
                   </button>
                 )}
+                {/* Owner: Add Collaborators */}
+                {user && !isAdmin && String(user.id || user._id) === String(paper.ownerId?._id || paper.ownerId) && (
+                  <button
+                    onClick={handleOpenCollaboratorModal}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                  >
+                    <Users className="w-4 h-4" />
+                    Manage Collaborators
+                  </button>
+                )}
                 {canDelete() && (
                   <button
                     onClick={handleDelete}
@@ -423,6 +484,89 @@ const PaperDetailsPage = () => {
             </button>
             <button
               onClick={handleCloseModal}
+              className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isCollaboratorModalOpen}
+        onClose={() => setIsCollaboratorModalOpen(false)}
+        title="Add Collaborators"
+      >
+        <div className="space-y-4">
+          <div>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-gray-400" />
+              </div>
+              <input
+                type="text"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Search name or email..."
+                value={collaboratorSearchTerm}
+                onChange={(e) => setCollaboratorSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+            {filteredCollaboratorUsers.length > 0 ? (
+              filteredCollaboratorUsers.map(u => {
+                const isSelected = selectedNewCollaborators.some(s => s._id === u._id);
+                return (
+                  <button
+                    key={u._id}
+                    className={`w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors ${isSelected ? 'bg-blue-50' : ''}`}
+                    onClick={() => {
+                      if (isSelected) {
+                        setSelectedNewCollaborators(prev => prev.filter(s => s._id !== u._id));
+                      } else {
+                        setSelectedNewCollaborators(prev => [...prev, u]);
+                      }
+                    }}
+                  >
+                    <div className="text-left">
+                      <div className="font-medium text-gray-900">{u.name}</div>
+                      <div className="text-sm text-gray-500">{u.email}</div>
+                    </div>
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${isSelected ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-400'}`}>
+                      {isSelected ? <UserCheck className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    </div>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="p-4 text-center text-gray-500 text-sm">
+                {collaboratorSearchTerm ? 'No users found' : 'Type to search users'}
+              </div>
+            )}
+          </div>
+
+          {selectedNewCollaborators.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {selectedNewCollaborators.map(u => (
+                <span key={u._id} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-blue-100 text-blue-700">
+                  {u.name}
+                  <X className="w-3 h-3 ml-1 cursor-pointer" onClick={() => setSelectedNewCollaborators(prev => prev.filter(s => s._id !== u._id))} />
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={handleAddCollaborators}
+              disabled={submitting || selectedNewCollaborators.length === 0}
+              className="flex-1 py-2.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {submitting ? 'Adding...' : `Add ${selectedNewCollaborators.length > 0 ? selectedNewCollaborators.length : ''} Collaborator${selectedNewCollaborators.length !== 1 ? 's' : ''}`}
+            </button>
+            <button
+              onClick={() => setIsCollaboratorModalOpen(false)}
               className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
             >
               Cancel
