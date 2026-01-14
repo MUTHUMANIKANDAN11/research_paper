@@ -19,6 +19,7 @@ import SubmitReviewPage from './pages/SubmitReviewPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import ManageUsersPage from './pages/admin/ManageUsersPage';
+import UserDetailsPage from './pages/admin/UserDetailsPage';
 import ManagePapersPage from './pages/admin/ManagePapersPage';
 import AssignReviewersPage from './pages/admin/AssignReviewersPage';
 
@@ -99,6 +100,14 @@ function App() {
                   element={
                     <ProtectedRoute adminOnly>
                       <ManageUsersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users/:userId"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <UserDetailsPage />
                     </ProtectedRoute>
                   }
                 />

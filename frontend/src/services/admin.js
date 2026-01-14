@@ -6,6 +6,11 @@ export const adminService = {
     return response.data;
   },
 
+  deleteUser: async (userId) => {
+    const response = await api.delete(`/admin/users/${userId}`);
+    return response.data;
+  },
+
   assignReviewer: async (assignmentData) => {
     const response = await api.post('/admin/assign-reviewer', assignmentData);
     return response.data;

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/admin';
 import { papersService } from '../../services/papers';
 import { useToast } from '../../context/ToastContext';
@@ -7,12 +8,13 @@ import EmptyState from '../../components/EmptyState';
 import { Users, Mail, Shield } from 'lucide-react';
 
 const ManageUsersPage = () => {
+  const navigate = useNavigate();
   const { error, success } = useToast();
   const [users, setUsers] = useState([]);
   const [papers, setPapers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Removed isModalOpen since we are navigating to a new page
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({
     department: '',
@@ -51,10 +53,7 @@ const ManageUsersPage = () => {
     }
   };
 
-  const handleViewPapers = (user) => {
-    setSelectedUser(user);
-    setIsModalOpen(true);
-  };
+
 
   const handleEditUser = (user) => {
     setSelectedUser(user);
@@ -83,17 +82,8 @@ const ManageUsersPage = () => {
   };
 
   const handleCloseModal = () => {
-    setIsModalOpen(false);
     setIsEditModalOpen(false);
     setSelectedUser(null);
-  };
-
-  const getUserPapers = () => {
-    if (!selectedUser) return [];
-    return papers.filter((paper) => {
-      const ownerId = typeof paper.ownerId === 'object' ? paper.ownerId._id : paper.ownerId;
-      return String(ownerId) === String(selectedUser._id);
-    });
   };
 
   if (loading) {
@@ -186,10 +176,10 @@ const ManageUsersPage = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         <div className="flex gap-3">
                           <button
-                            onClick={() => handleViewPapers(user)}
+                            onClick={() => navigate(`/admin/users/${user._id}`)}
                             className="text-blue-600 hover:text-blue-900 font-medium"
                           >
-                            View Papers
+                            View Details
                           </button>
                         </div>
                       </td>
@@ -279,60 +269,7 @@ const ManageUsersPage = () => {
         </div>
       )}
 
-      {isModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true">
-              <div className="absolute inset-0 bg-gray-500 opacity-75" onClick={handleCloseModal}></div>
-            </div>
 
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
-              <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <div className="mb-6">
-                  <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                    Papers by {selectedUser.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    User ID: {selectedUser._id}
-                  </p>
-                </div>
-
-                <div className="max-h-[60vh] overflow-y-auto">
-                  {getUserPapers().length === 0 ? (
-                    <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg">
-                      No papers uploaded by this user.
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {getUserPapers().map((paper) => (
-                        <div key={paper._id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50">
-                          <h4 className="font-medium text-gray-900">{paper.title}</h4>
-                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">{paper.abstract}</p>
-                          <div className="mt-2 text-xs text-gray-500">
-                            Uploaded: {new Date(paper.createdAt).toLocaleDateString()}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <button
-                  type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={handleCloseModal}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )
-      }
     </div >
   );
 };

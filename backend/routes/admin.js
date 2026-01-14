@@ -65,6 +65,41 @@ router.put('/users/:id', auth, async (req, res) => {
   }
 });
 
+router.delete('/users/:id', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') {
+      return res.status(403).json({ msg: 'Admin only' });
+    }
+
+    const { id } = req.params;
+
+    // Check if user is trying to delete themselves
+    if (String(id) === String(req.user.id)) {
+      return res.status(400).json({ msg: 'Cannot delete yourself' });
+    }
+
+    // Delete user's papers first
+    await Paper.deleteMany({ ownerId: id });
+
+    // Remove user from any paper collaborations/assignments
+    await Paper.updateMany(
+      { $or: [{ collaborators: id }, { assignedReviewers: id }] },
+      { $pull: { collaborators: id, assignedReviewers: id } }
+    );
+
+    const user = await User.findByIdAndDelete(id);
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    res.json({ msg: 'User deleted successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 router.post('/assign-reviewer', auth, async (req, res) => {
   try {
     const requester = await User.findById(req.user.id);
