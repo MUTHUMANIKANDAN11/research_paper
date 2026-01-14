@@ -20,4 +20,9 @@ export const adminService = {
     const response = await api.post(`/admin/papers/${paperId}/assign`, assignmentData);
     return response.data;
   },
+
+  updatePaperStatus: async (paperId, status) => {
+    const response = await api.put(`/admin/papers/${paperId}/status`, { status });
+    return response.data;
+  },
 };

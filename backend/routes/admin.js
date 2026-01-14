@@ -124,4 +124,45 @@ router.post('/assign-reviewer', auth, async (req, res) => {
   }
 });
 
+router.put('/papers/:id/status', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') {
+      return res.status(403).json({ msg: 'Admin only' });
+    }
+
+    const { status } = req.body;
+    if (!['submitted', 'under_review', 'reviewed', 'accepted', 'rejected'].includes(status)) {
+      return res.status(400).json({ msg: 'Invalid status' });
+    }
+
+    const paper = await Paper.findById(req.params.id);
+    if (!paper) {
+      return res.status(404).json({ msg: 'Paper not found' });
+    }
+
+    paper.status = status;
+
+    // If status is changed to reviewed, ensure the admin is listed as a reviewer if not already
+    if (status === 'reviewed') {
+      const adminId = req.user.id;
+      if (!paper.assignedReviewers.map(String).includes(String(adminId))) {
+        // Double check not owner/collaborator just in case, though admin overrides usually exist
+        const isOwner = String(paper.ownerId) === String(adminId);
+        const isCollaborator = (paper.collaborators || []).map(String).includes(String(adminId));
+
+        if (!isOwner && !isCollaborator) {
+          paper.assignedReviewers.push(adminId);
+        }
+      }
+    }
+
+    await paper.save();
+    res.json(paper);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;

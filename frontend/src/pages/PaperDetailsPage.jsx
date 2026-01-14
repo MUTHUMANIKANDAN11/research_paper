@@ -5,12 +5,18 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
-import { FileText, User, Calendar, Download, Trash2, Star } from 'lucide-react';
+import { adminService } from '../services/admin';
+import Modal from '../components/Modal';
+import { FileText, User, Calendar, Download, Trash2, Star, UserPlus, UserCheck } from 'lucide-react';
 
 const PaperDetailsPage = () => {
   const { id } = useParams();
   const [paper, setPaper] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedReviewer, setSelectedReviewer] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const { error, success } = useToast();
   const { user, isAdmin } = useAuth();
@@ -28,6 +34,14 @@ const PaperDetailsPage = () => {
         } catch (err) {
           setReviews([]);
         }
+        if (isAdmin) {
+          try {
+            const usersData = await adminService.getUsers();
+            setUsers((Array.isArray(usersData) ? usersData : usersData.users || []).filter((u) => u.role !== 'admin'));
+          } catch (err) {
+            console.error('Failed to load users for assignment', err);
+          }
+        }
       } catch (err) {
         error('Failed to load paper details');
       } finally {
@@ -36,7 +50,67 @@ const PaperDetailsPage = () => {
     };
 
     fetchData();
-  }, [id, error]);
+  }, [id, error, isAdmin]);
+
+  const handleOpenModal = () => {
+    setSelectedReviewer('');
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedReviewer('');
+  };
+
+  const handleAssign = async () => {
+    if (!selectedReviewer) {
+      error('Please select a reviewer');
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await adminService.assignPaper(paper._id, {
+        reviewerId: selectedReviewer,
+      });
+      success('Reviewer assigned successfully!');
+
+      // Refresh paper data
+      const updatedPaper = await papersService.getPaperById(id);
+      setPaper(updatedPaper);
+
+      handleCloseModal();
+    } catch (err) {
+      error(err.response?.data?.message || 'Failed to assign reviewer');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const getAvailableReviewers = () => {
+    if (!paper) return [];
+
+    const ownerId = typeof paper.ownerId === 'object' ? paper.ownerId._id : paper.ownerId;
+    const collaboratorIds = (paper.collaborators || []).map(c => typeof c === 'object' ? c._id : c);
+    const assignedIds = (paper.assignedReviewers || []).map(r => typeof r === 'object' ? r._id : r);
+
+    return users.filter(user => {
+      // Filter out admins (already done in fetch but good to doublcheck)
+      if (user.role === 'admin') return false;
+
+      // Filter out owner
+      if (String(user._id) === String(ownerId)) return false;
+
+      // Filter out collaborators
+      if (collaboratorIds.some(id => String(id) === String(user._id))) return false;
+
+      // Filter out already assigned reviewers
+      if (assignedIds.some(id => String(id) === String(user._id))) return false;
+
+      return true;
+    });
+  };
 
   const getPdfUrl = (url) => {
     if (!url) return '';
@@ -106,14 +180,27 @@ const PaperDetailsPage = () => {
               </div>
               {paper.status && <StatusBadge status={paper.status} />}
             </div>
-            {user && canDelete() && (
-              <button
-                onClick={handleDelete}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete
-              </button>
+            {user && (canDelete() || isAdmin) && (
+              <div className="flex gap-2">
+                {isAdmin && (
+                  <button
+                    onClick={handleOpenModal}
+                    className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    Assign Reviewer
+                  </button>
+                )}
+                {canDelete() && (
+                  <button
+                    onClick={handleDelete}
+                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -139,6 +226,33 @@ const PaperDetailsPage = () => {
             <h2 className="text-lg font-semibold text-gray-900 mb-3">Abstract</h2>
             <p className="text-gray-700 leading-relaxed">{paper.abstract}</p>
           </div>
+
+          {isAdmin && (
+            <div className="mb-8">
+              <h2 className="text-lg font-semibold text-gray-900 mb-3">Assigned Reviewers</h2>
+              {paper.assignedReviewers && paper.assignedReviewers.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {paper.assignedReviewers.map((reviewer) => (
+                    <div key={typeof reviewer === 'object' ? reviewer._id : reviewer} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium text-sm">
+                        {typeof reviewer === 'object' ? reviewer.name.charAt(0).toUpperCase() : 'U'}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">
+                          {typeof reviewer === 'object' ? reviewer.name : 'Unknown'}
+                        </p>
+                        {typeof reviewer === 'object' && reviewer.email && (
+                          <p className="text-xs text-gray-500">{reviewer.email}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 italic text-sm">No reviewers assigned yet.</p>
+              )}
+            </div>
+          )}
 
           {paper.pdfUrl && (
             <div className="mb-8">
@@ -196,7 +310,54 @@ const PaperDetailsPage = () => {
           )}
         </div>
       </div>
-    </div>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title="Assign Reviewer"
+      >
+        <div className="space-y-4">
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h3 className="font-medium text-gray-900 mb-1">{paper.title}</h3>
+            <p className="text-sm text-gray-600 line-clamp-2">{paper.abstract}</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Select Reviewer
+            </label>
+            <select
+              value={selectedReviewer}
+              onChange={(e) => setSelectedReviewer(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
+            >
+              <option value="">Choose a reviewer...</option>
+              {getAvailableReviewers().map((user) => (
+                <option key={user._id} value={user._id}>
+                  {user.name} ({user.email})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={handleAssign}
+              disabled={submitting || !selectedReviewer}
+              className="flex-1 py-2.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {submitting ? 'Assigning...' : 'Assign Reviewer'}
+            </button>
+            <button
+              onClick={handleCloseModal}
+              className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div >
   );
 };
 
