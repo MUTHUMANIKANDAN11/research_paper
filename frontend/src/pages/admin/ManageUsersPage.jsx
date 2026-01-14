@@ -141,7 +141,7 @@ const ManageUsersPage = () => {
                       Role
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Department
+                      Academic Info
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Joined
@@ -184,11 +184,13 @@ const ManageUsersPage = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                        {user.department + " -" || 'None -'}
-
+                        <div className="flex flex-col gap-1">
+                          <span className="font-medium text-gray-900">{user.department || 'No Dept'}</span>
+                          <span className="text-xs text-gray-500">{user.institution || 'No Inst'}</span>
+                        </div>
                         <button
                           onClick={() => handleEditUser(user)}
-                          className="pl-2 text-blue-600 hover:text-blue-900 font-medium"
+                          className="text-blue-600 hover:text-blue-900 font-medium text-xs mt-1"
                         >
                           Edit
                         </button>

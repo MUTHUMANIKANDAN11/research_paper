@@ -83,7 +83,6 @@ const RegisterPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Department</label>
               <select
-                required
                 value={isOtherDepartment ? 'Other' : formData.department}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -107,7 +106,6 @@ const RegisterPage = () => {
               {isOtherDepartment && (
                 <input
                   type="text"
-                  required
                   value={formData.department}
                   onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                   className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all mt-3"
@@ -120,7 +118,6 @@ const RegisterPage = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Institution</label>
               <input
                 type="text"
-                required
                 value={formData.institution}
                 onChange={(e) => setFormData({ ...formData, institution: e.target.value })}
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
