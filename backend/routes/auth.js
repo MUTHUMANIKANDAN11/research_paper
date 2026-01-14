@@ -177,8 +177,11 @@ router.put('/profile', auth, upload.single('profileImage'), async (req, res) => 
 // Search users for collaboration
 router.get('/users', auth, async (req, res) => {
   try {
-    // Exclude current user
-    const users = await User.find({ _id: { $ne: req.user.id } })
+    // Exclude current user and admins
+    const users = await User.find({
+      _id: { $ne: req.user.id },
+      role: { $ne: 'admin' }
+    })
       .select('name email')
       .sort('name');
     res.json(users);
