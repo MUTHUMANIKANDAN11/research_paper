@@ -36,7 +36,15 @@ function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/papers" element={<BrowsePapersPage />} />
-                <Route path="/papers/:id" element={<PaperDetailsPage />} />
+
+                <Route
+                  path="/papers/:id"
+                  element={
+                    <ProtectedRoute>
+                      <PaperDetailsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 <Route
                   path="/dashboard"
