@@ -20,8 +20,11 @@ const ProfilePage = () => {
     const [formData, setFormData] = useState({
         name: '',
         password: '',
-        confirmPassword: ''
+        confirmPassword: '',
+        currentPassword: ''
     });
+    const [file, setFile] = useState(null);
+    const [removeImage, setRemoveImage] = useState(false);
 
     useEffect(() => {
         const fetchStats = async () => {
@@ -39,6 +42,13 @@ const ProfilePage = () => {
         }
     }, [user]);
 
+    const getImageUrl = (url) => {
+        if (!url) return '';
+        if (url.startsWith('http')) return url;
+        const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api$/, '');
+        return `${baseUrl}${url}`;
+    };
+
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
 
@@ -49,17 +59,25 @@ const ProfilePage = () => {
 
         setIsSubmitting(true);
         try {
-            const updateData = { name: formData.name };
+            const data = new FormData();
+            data.append('name', formData.name);
             if (formData.password) {
-                updateData.password = formData.password;
-                updateData.currentPassword = formData.currentPassword;
+                data.append('password', formData.password);
+                data.append('currentPassword', formData.currentPassword);
+            }
+            if (file) {
+                data.append('profileImage', file);
+            } else if (removeImage) {
+                data.append('removeProfileImage', 'true');
             }
 
-            const updatedUser = await authService.updateProfile(updateData);
+            const updatedUser = await authService.updateProfile(data);
             updateUser(updatedUser);
             success('Profile updated successfully');
             setIsEditModalOpen(false);
             setFormData(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
+            setFile(null);
+            setRemoveImage(false);
         } catch (err) {
             error(err.response?.data?.msg || 'Failed to update profile');
         } finally {
@@ -88,15 +106,23 @@ const ProfilePage = () => {
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                     {/* Header Background */}
-                    <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-700"></div>
+                    <div className="h-32 bg-gradient-to-r from-gray-600 to-gray-700"></div>
 
                     <div className="px-8 pb-8">
                         {/* Avatar & Name Section */}
                         <div className="relative -mt-16 mb-8 flex flex-col items-center">
                             <div className="relative">
                                 <div className="w-32 h-32 bg-white rounded-full p-1 shadow-lg">
-                                    <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center">
-                                        <User className="w-16 h-16 text-gray-400" />
+                                    <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
+                                        {user.profileImage ? (
+                                            <img
+                                                src={getImageUrl(user.profileImage)}
+                                                alt={user.name}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <User className="w-16 h-16 text-gray-400" />
+                                        )}
                                     </div>
                                 </div>
                                 <button
@@ -222,6 +248,60 @@ const ProfilePage = () => {
                 title="Edit Profile"
             >
                 <form onSubmit={handleUpdateProfile} className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Profile Image</label>
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center">
+                                {file ? (
+                                    <img src={URL.createObjectURL(file)} alt="Preview" className="w-full h-full object-cover" />
+                                ) : (user.profileImage && !removeImage) ? (
+                                    <img src={getImageUrl(user.profileImage)} alt="Current" className="w-full h-full object-cover" />
+                                ) : (
+                                    <User className="w-6 h-6 text-gray-400" />
+                                )}
+                            </div>
+                            <div className="flex-1">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        if (e.target.files[0]) {
+                                            setFile(e.target.files[0]);
+                                            setRemoveImage(false);
+                                        }
+                                    }}
+                                    className="block w-full text-sm text-gray-500
+                                    file:mr-4 file:py-2 file:px-4
+                                    file:rounded-full file:border-0
+                                    file:text-sm file:font-semibold
+                                    file:bg-blue-50 file:text-blue-700
+                                    hover:file:bg-blue-100"
+                                />
+                                {(user.profileImage || file) && !removeImage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setFile(null);
+                                            setRemoveImage(true);
+                                        }}
+                                        className="mt-2 text-xs text-red-600 hover:text-red-800 font-medium"
+                                    >
+                                        Remove Photo
+                                    </button>
+                                )}
+                                {removeImage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setRemoveImage(false)}
+                                        className="mt-2 text-xs text-blue-600 hover:text-blue-800 font-medium"
+                                    >
+                                        Undo Remove
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                         <input

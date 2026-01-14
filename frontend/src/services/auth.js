@@ -22,7 +22,10 @@ export const authService = {
   },
 
   updateProfile: async (userData) => {
-    const response = await api.put('/auth/profile', userData);
+    const isFormData = userData instanceof FormData;
+    const response = await api.put('/auth/profile', userData, {
+      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {}
+    });
     return response.data;
   },
 

@@ -19,7 +19,7 @@ router.post('/register', async (req, res) => {
     const payload = { id: user._id, role: user.role };
     if (!process.env.JWT_SECRET) return res.status(500).json({ msg: 'Server configuration error' });
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
-    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution };
+    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution, profileImage: user.profileImage };
     res.json({ token, user: userSafe });
   } catch (err) {
     console.error(err);
@@ -39,7 +39,7 @@ router.post('/login', async (req, res) => {
     const payload = { id: user._id, role: user.role };
     if (!process.env.JWT_SECRET) return res.status(500).json({ msg: 'Server configuration error' });
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
-    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution };
+    const userSafe = { id: user._id, name: user.name, email: user.email, role: user.role, department: user.department, institution: user.institution, profileImage: user.profileImage };
     res.json({ token, user: userSafe });
   } catch (err) {
     console.error(err);
@@ -82,13 +82,62 @@ router.get('/profile-stats', auth, async (req, res) => {
   }
 });
 
-router.put('/profile', auth, async (req, res) => {
+const path = require('path');
+const fs = require('fs');
+const multer = require('multer');
+
+const uploadDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, unique + '-' + file.originalname);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'), false);
+    }
+  }
+});
+
+// ... imports and other routes ...
+
+router.put('/profile', auth, upload.single('profileImage'), async (req, res) => {
   try {
-    const { name, password, currentPassword } = req.body;
+    const { name, password, currentPassword, removeProfileImage } = req.body;
     const user = await User.findById(req.user.id);
 
     if (!user) {
       return res.status(404).json({ msg: 'User not found' });
+    }
+
+    if (req.file) {
+      // Delete old image if exists
+      if (user.profileImage) {
+        const oldPath = path.join(process.cwd(), user.profileImage);
+        if (fs.existsSync(oldPath)) {
+          try { fs.unlinkSync(oldPath); } catch (e) { }
+        }
+      }
+      user.profileImage = `/uploads/${req.file.filename}`;
+    } else if (removeProfileImage === 'true' && user.profileImage) {
+      // Remove existing image
+      const oldPath = path.join(process.cwd(), user.profileImage);
+      if (fs.existsSync(oldPath)) {
+        try { fs.unlinkSync(oldPath); } catch (e) { }
+      }
+      user.profileImage = undefined;
     }
 
     if (name) user.name = name;
@@ -114,7 +163,8 @@ router.put('/profile', auth, async (req, res) => {
       email: user.email,
       role: user.role,
       department: user.department,
-      institution: user.institution
+      institution: user.institution,
+      profileImage: user.profileImage
     };
 
     res.json(userSafe);
