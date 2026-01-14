@@ -178,7 +178,47 @@ const PaperDetailsPage = () => {
                 <FileText className="w-6 h-6 text-gray-600" />
                 <h1 className="text-3xl font-bold text-gray-900">{paper.title}</h1>
               </div>
-              {paper.status && <StatusBadge status={paper.status} />}
+              {isAdmin ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-gray-700">Status:</span>
+                  <select
+                    value={paper.status || 'submitted'}
+                    onChange={async (e) => {
+                      try {
+                        const newStatus = e.target.value;
+                        await adminService.updatePaperStatus(paper._id, newStatus);
+                        success(`Status updated to ${newStatus.replace('_', ' ')}`);
+
+                        // Update local state
+                        setPaper(prev => ({ ...prev, status: newStatus }));
+
+                        // If status became reviewed, we need a full refresh to potentially show the new reviewer (admin)
+                        if (newStatus === 'reviewed') {
+                          const updatedPaperFull = await papersService.getPaperById(id);
+                          setPaper(updatedPaperFull);
+                        }
+                      } catch (err) {
+                        error('Failed to update status');
+                      }
+                    }}
+                    className={`text-xs font-medium rounded-full px-3 py-1.5 border-none cursor-pointer focus:ring-2 focus:ring-offset-1 focus:ring-indigo-500 outline-none appearance-none pr-8 relative bg-no-repeat bg-[right_0.5rem_center] bg-[length:1em_1em]
+                      ${paper.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                        paper.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                          paper.status === 'reviewed' ? 'bg-purple-100 text-purple-800' :
+                            paper.status === 'under_review' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-gray-100 text-gray-800'}`}
+                    style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")` }}
+                  >
+                    <option value="submitted">SUBMITTED</option>
+                    <option value="under_review">UNDER REVIEW</option>
+                    <option value="reviewed">REVIEWED</option>
+                    <option value="accepted">ACCEPTED</option>
+                    <option value="rejected">REJECTED</option>
+                  </select>
+                </div>
+              ) : (
+                paper.status && <StatusBadge status={paper.status} />
+              )}
             </div>
             {user && (canDelete() || isAdmin) && (
               <div className="flex gap-2">
@@ -229,24 +269,37 @@ const PaperDetailsPage = () => {
 
           {isAdmin && (
             <div className="mb-8">
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">Assigned Reviewers</h2>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-lg font-semibold text-gray-900">Assigned Reviewers</h2>
+                <span className="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                  {reviews.filter(r => paper.assignedReviewers?.some(ar => String(ar._id || ar) === String(r.reviewerId._id || r.reviewerId))).length} / {paper.assignedReviewers?.length || 0} Reviewed
+                </span>
+              </div>
               {paper.assignedReviewers && paper.assignedReviewers.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {paper.assignedReviewers.map((reviewer) => (
-                    <div key={typeof reviewer === 'object' ? reviewer._id : reviewer} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium text-sm">
-                        {typeof reviewer === 'object' ? reviewer.name.charAt(0).toUpperCase() : 'U'}
+                  {paper.assignedReviewers.map((reviewer) => {
+                    const isReviewed = reviews.some(r => String(r.reviewerId._id || r.reviewerId) === String(reviewer._id || reviewer));
+                    return (
+                      <div key={typeof reviewer === 'object' ? reviewer._id : reviewer} className="flex flex-col gap-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium text-sm">
+                            {typeof reviewer === 'object' ? reviewer.name.charAt(0).toUpperCase() : 'U'}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-gray-900 truncate">
+                              {typeof reviewer === 'object' ? reviewer.name : 'Unknown'}
+                            </p>
+                            {typeof reviewer === 'object' && reviewer.email && (
+                              <p className="text-xs text-gray-500 truncate">{reviewer.email}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className={`text-xs font-medium px-2 py-1 rounded w-fit self-end ${isReviewed ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                          {isReviewed ? 'Review Submitted' : 'Pending Review'}
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">
-                          {typeof reviewer === 'object' ? reviewer.name : 'Unknown'}
-                        </p>
-                        {typeof reviewer === 'object' && reviewer.email && (
-                          <p className="text-xs text-gray-500">{reviewer.email}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <p className="text-gray-500 italic text-sm">No reviewers assigned yet.</p>

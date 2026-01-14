@@ -116,43 +116,16 @@ const ManagePapersPage = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <select
-                          value={paper.status || 'submitted'}
-                          onChange={async (e) => {
-                            try {
-                              const newStatus = e.target.value;
-                              await adminService.updatePaperStatus(paper._id, newStatus);
-                              success(`Status updated to ${newStatus.replace('_', ' ')}`);
-                              // Refresh local state 
-                              const updatedPapers = papers.map(p =>
-                                p._id === paper._id ? { ...p, status: newStatus } : p
-                              );
-                              // If status became reviewed, we might need a full refresh to see the new reviewer added, 
-                              // but for UI responsiveness just updating status is enough for now unless we need to show the new reviewer immediately.
-                              // Let's do a full reload if reviewed to show the new reviewer
-                              if (newStatus === 'reviewed') {
-                                const refreshedPapers = await papersService.getAllPapers();
-                                setPapers(Array.isArray(refreshedPapers) ? refreshedPapers : []);
-                              } else {
-                                setPapers(updatedPapers);
-                              }
-                            } catch (err) {
-                              error('Failed to update status');
-                            }
-                          }}
-                          className={`text-xs font-medium rounded-full px-2.5 py-1.5 border-none cursor-pointer focus:ring-2 focus:ring-offset-1 focus:ring-indigo-500 outline-none
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium 
                             ${paper.status === 'accepted' ? 'bg-green-100 text-green-800' :
                               paper.status === 'rejected' ? 'bg-red-100 text-red-800' :
                                 paper.status === 'reviewed' ? 'bg-purple-100 text-purple-800' :
                                   paper.status === 'under_review' ? 'bg-yellow-100 text-yellow-800' :
                                     'bg-gray-100 text-gray-800'}`}
                         >
-                          <option value="submitted">SUBMITTED</option>
-                          <option value="under_review">UNDER REVIEW</option>
-                          <option value="reviewed">REVIEWED</option>
-                          <option value="accepted">ACCEPTED</option>
-                          <option value="rejected">REJECTED</option>
-                        </select>
+                          {paper.status ? paper.status.replace('_', ' ').toUpperCase() : 'SUBMITTED'}
+                        </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <Link
