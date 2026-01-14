@@ -7,7 +7,7 @@ import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
 import { adminService } from '../services/admin';
 import Modal from '../components/Modal';
-import { FileText, User, Calendar, Download, Trash2, Star, UserPlus, UserCheck } from 'lucide-react';
+import { FileText, User, Users, Calendar, Download, Trash2, Star, UserPlus, UserCheck } from 'lucide-react';
 
 const PaperDetailsPage = () => {
   const { id } = useParams();
@@ -247,15 +247,16 @@ const PaperDetailsPage = () => {
           <div className="flex items-center gap-6 text-sm text-gray-600 mb-6 pb-6 border-b border-gray-200">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4" />
-              <span>
-                {getOwnerName()}
-                {paper.collaborators?.length > 0 && (
-                  <span className="text-gray-500 ml-1">
-                    , {paper.collaborators.map((c) => c.name || c).join(', ')}
-                  </span>
-                )}
-              </span>
+              <span>Owner: {getOwnerName()}</span>
             </div>
+            {paper.collaborators?.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                <span>
+                  Collaborators: {paper.collaborators.map((c) => c.name || c).join(', ')}
+                </span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4" />
               <span>{formatDate(paper.uploadedAt || paper.createdAt)}</span>
