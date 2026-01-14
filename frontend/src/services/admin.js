@@ -26,6 +26,11 @@ export const adminService = {
     return response.data;
   },
 
+  getAllPapers: async () => {
+    const response = await api.get('/admin/papers');
+    return response.data;
+  },
+
   updateUser: async (userId, userData) => {
     const response = await api.put(`/admin/users/${userId}`, userData);
     return response.data;

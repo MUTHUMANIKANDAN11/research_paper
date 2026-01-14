@@ -3,6 +3,21 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const Paper = require('../models/Paper');
 const User = require('../models/User');
+router.get('/papers', auth, async (req, res) => {
+  try {
+    const requester = await User.findById(req.user.id);
+    if (!requester || requester.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+
+    const papers = await Paper.find().sort({ createdAt: -1 })
+      .populate('ownerId', '-password')
+      .populate('collaborators', '-password')
+      .populate('assignedReviewers', '-password');
+    res.json(papers);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
 
 router.post('/papers/:id/assign', auth, async (req, res) => {
   try {

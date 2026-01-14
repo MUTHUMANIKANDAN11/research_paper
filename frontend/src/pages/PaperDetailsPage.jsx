@@ -418,19 +418,21 @@ const PaperDetailsPage = () => {
               {paper.assignedReviewers && paper.assignedReviewers.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {paper.assignedReviewers.map((reviewer) => {
-                    const isReviewed = reviews.some(r => String(r.reviewerId._id || r.reviewerId) === String(reviewer._id || reviewer));
+                    const reviewerId = typeof reviewer === 'object' ? reviewer._id : reviewer;
+                    const reviewerDetails = typeof reviewer === 'object' ? reviewer : users.find(u => u._id === reviewerId);
+                    const isReviewed = reviews.some(r => String(r.reviewerId._id || r.reviewerId) === String(reviewerId));
                     return (
-                      <div key={typeof reviewer === 'object' ? reviewer._id : reviewer} className="flex flex-col gap-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <div key={reviewerId} className="flex flex-col gap-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium text-sm">
-                            {typeof reviewer === 'object' ? reviewer.name.charAt(0).toUpperCase() : 'U'}
+                            {reviewerDetails ? reviewerDetails.name.charAt(0).toUpperCase() : 'U'}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-gray-900 truncate">
-                              {typeof reviewer === 'object' ? reviewer.name : 'Unknown'}
+                              {reviewerDetails ? reviewerDetails.name : 'Unknown'}
                             </p>
-                            {typeof reviewer === 'object' && reviewer.email && (
-                              <p className="text-xs text-gray-500 truncate">{reviewer.email}</p>
+                            {reviewerDetails && reviewerDetails.email && (
+                              <p className="text-xs text-gray-500 truncate">{reviewerDetails.email}</p>
                             )}
                           </div>
                         </div>

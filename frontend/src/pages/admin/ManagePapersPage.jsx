@@ -16,7 +16,7 @@ const ManagePapersPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const papersData = await papersService.getAllPapers();
+        const papersData = await adminService.getAllPapers();
         setPapers(Array.isArray(papersData) ? papersData : []);
       } catch (err) {
         error('Failed to load data');
