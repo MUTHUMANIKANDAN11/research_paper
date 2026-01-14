@@ -57,10 +57,10 @@ const Navbar = () => {
                   </Link>
                 )}
                 <div className="flex items-center gap-3 pl-3 border-l border-gray-200">
-                  <div className="text-sm">
+                  <Link to="/profile" className="text-sm hover:opacity-80 transition-opacity">
                     <p className="font-medium text-gray-900">{user?.name}</p>
                     <p className="text-xs text-gray-500">{user?.email}</p>
-                  </div>
+                  </Link>
                   <button
                     onClick={handleLogout}
                     className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"

@@ -16,6 +16,7 @@ import UploadPaperPage from './pages/UploadPaperPage';
 import MyPapersPage from './pages/MyPapersPage';
 import AssignedPapersPage from './pages/AssignedPapersPage';
 import SubmitReviewPage from './pages/SubmitReviewPage';
+import ProfilePage from './pages/ProfilePage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import ManageUsersPage from './pages/admin/ManageUsersPage';
 import ManagePapersPage from './pages/admin/ManagePapersPage';
@@ -41,6 +42,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
                     </ProtectedRoute>
                   }
                 />

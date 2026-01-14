@@ -10,7 +10,22 @@ const RegisterPage = () => {
     email: '',
     password: '',
     confirmPassword: '',
+    department: '',
+    institution: '',
   });
+  const [isOtherDepartment, setIsOtherDepartment] = useState(false);
+
+  const DEPARTMENTS = [
+    'Computer Science',
+    'Information Technology',
+    'Electronics and Communication',
+    'Mechanical Engineering',
+    'Civil Engineering',
+    'Electrical Engineering',
+    'Biotechnology',
+    'Artificial Intelligence & Data Science',
+    'Other'
+  ];
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const { success, error } = useToast();
@@ -61,6 +76,54 @@ const RegisterPage = () => {
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
                 placeholder="John Doe"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Department</label>
+              <select
+                required
+                value={isOtherDepartment ? 'Other' : formData.department}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'Other') {
+                    setIsOtherDepartment(true);
+                    setFormData({ ...formData, department: '' });
+                  } else {
+                    setIsOtherDepartment(false);
+                    setFormData({ ...formData, department: val });
+                  }
+                }}
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
+              >
+                <option value="">Select Department</option>
+                {DEPARTMENTS.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
+              </select>
+              {isOtherDepartment && (
+                <input
+                  type="text"
+                  required
+                  value={formData.department}
+                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all mt-3"
+                  placeholder="Enter your department name"
+                />
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Institution</label>
+              <input
+                type="text"
+                required
+                value={formData.institution}
+                onChange={(e) => setFormData({ ...formData, institution: e.target.value })}
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition-all"
+                placeholder="University Name"
               />
             </div>
 
