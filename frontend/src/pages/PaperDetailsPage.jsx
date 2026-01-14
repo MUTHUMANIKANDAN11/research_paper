@@ -259,13 +259,14 @@ const PaperDetailsPage = () => {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-6">
-          <div className="flex items-start justify-between mb-6">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-4">
-                <FileText className="w-6 h-6 text-gray-600" />
-                <h1 className="text-3xl font-bold text-gray-900">{paper.title}</h1>
-                <span className="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full font-medium ml-2 self-center">v{paper.version || 1}</span>
-              </div>
+          <div className="mb-6">
+            <div className="flex items-center gap-3 mb-4">
+              <FileText className="w-6 h-6 text-gray-600" />
+              <h1 className="text-3xl font-bold text-gray-900">{paper.title}</h1>
+              <span className="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full font-medium ml-2 self-center">v{paper.version || 1}</span>
+            </div>
+
+            <div className="mb-6">
               {isAdmin ? (
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-medium text-gray-700">Status:</span>
@@ -308,8 +309,9 @@ const PaperDetailsPage = () => {
                 paper.status && <StatusBadge status={paper.status} />
               )}
             </div>
-            {user && (canDelete() || isAdmin) && (
-              <div className="flex gap-2">
+
+            {user && (canDelete() || isAdmin || canUploadVersion) && (
+              <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-100">
                 {isAdmin && (
                   <button
                     onClick={handleOpenModal}
