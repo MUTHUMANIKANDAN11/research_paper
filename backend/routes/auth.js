@@ -57,4 +57,29 @@ router.get('/me', auth, async (req, res) => {
   }
 });
 
+router.get('/profile-stats', auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const Paper = require('../models/Paper');
+    const Review = require('../models/Review');
+
+    const [uploadedCount, reviewedCount, selectedCount, reviewsGivenCount] = await Promise.all([
+      Paper.countDocuments({ ownerId: userId }),
+      Paper.countDocuments({ ownerId: userId, status: { $in: ['reviewed', 'accepted', 'rejected'] } }),
+      Paper.countDocuments({ ownerId: userId, status: 'accepted' }),
+      Review.countDocuments({ reviewerId: userId })
+    ]);
+
+    res.json({
+      uploadedCount,
+      reviewedCount,
+      selectedCount,
+      reviewsGivenCount
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;

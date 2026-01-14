@@ -1,9 +1,31 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, Building, Briefcase, Calendar, Shield } from 'lucide-react';
+import { authService } from '../services/auth';
+import { User, Mail, Building, Briefcase, Calendar, Shield, Activity, FileText, CheckCircle, Award, Star } from 'lucide-react';
 
 const ProfilePage = () => {
     const { user } = useAuth();
+    const [stats, setStats] = useState({
+        uploadedCount: 0,
+        reviewedCount: 0,
+        selectedCount: 0,
+        reviewsGivenCount: 0
+    });
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const data = await authService.getProfileStats();
+                setStats(data);
+            } catch (err) {
+                console.error('Failed to load profile stats');
+            }
+        };
+
+        if (user) {
+            fetchStats();
+        }
+    }, [user]);
 
     if (!user) {
         return (
@@ -42,6 +64,43 @@ const ProfilePage = () => {
 
                         {/* Details Grid */}
                         <div className="grid gap-6">
+                            <div className="bg-gray-50 rounded-xl p-6 border border-gray-100">
+                                <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                                    <Activity className="w-5 h-5 text-blue-600" />
+                                    Activity Statistics
+                                </h2>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-2">
+                                            <FileText className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-gray-900">{stats.uploadedCount}</div>
+                                        <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Uploaded</div>
+                                    </div>
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
+                                        <div className="w-8 h-8 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center mx-auto mb-2">
+                                            <CheckCircle className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-gray-900">{stats.reviewedCount}</div>
+                                        <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Reviewed</div>
+                                    </div>
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
+                                        <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-2">
+                                            <Award className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-gray-900">{stats.selectedCount}</div>
+                                        <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Selected</div>
+                                    </div>
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
+                                        <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center mx-auto mb-2">
+                                            <Star className="w-4 h-4" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-gray-900">{stats.reviewsGivenCount}</div>
+                                        <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Reviews Given</div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div className="bg-gray-50 rounded-xl p-6 border border-gray-100">
                                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                                     <User className="w-5 h-5 text-blue-600" />
