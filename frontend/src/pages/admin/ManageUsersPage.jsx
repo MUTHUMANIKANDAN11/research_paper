@@ -34,6 +34,8 @@ const ManageUsersPage = () => {
     'Other'
   ];
 
+  const [selectedDepartment, setSelectedDepartment] = useState('All');
+
   useEffect(() => {
     fetchData();
   }, [error]);
@@ -53,7 +55,10 @@ const ManageUsersPage = () => {
     }
   };
 
-
+  const filteredUsers = users.filter(user => {
+    if (selectedDepartment === 'All') return true;
+    return user.department === selectedDepartment;
+  });
 
   const handleEditUser = (user) => {
     setSelectedUser(user);
@@ -93,14 +98,32 @@ const ManageUsersPage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Manage Users</h1>
-          <p className="text-gray-600">View and manage all registered users</p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Manage Users</h1>
+            <p className="text-gray-600">View and manage all registered users</p>
+          </div>
+          <div className="w-full sm:w-64">
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-lg border bg-white shadow-sm"
+            >
+              <option value="All">All Departments</option>
+              {DEPARTMENTS.filter(d => d !== 'Other').map((dept) => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+              {/* Add any unique departments from users that are not in the predefined list */}
+              {[...new Set(users.map(u => u.department).filter(d => d && !DEPARTMENTS.includes(d)))].map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {users.length === 0 ? (
+        {filteredUsers.length === 0 ? (
           <div className="bg-white rounded-lg border border-gray-200 p-12">
-            <EmptyState icon={Users} title="No users found" />
+            <EmptyState icon={Users} title="No users found" description={selectedDepartment !== 'All' ? `No users found in ${selectedDepartment}` : undefined} />
           </div>
         ) : (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -129,7 +152,7 @@ const ManageUsersPage = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {users.map((user) => (
+                  {filteredUsers.map((user) => (
                     <tr key={user._id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
