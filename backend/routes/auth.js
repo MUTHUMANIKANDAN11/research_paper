@@ -82,4 +82,46 @@ router.get('/profile-stats', auth, async (req, res) => {
   }
 });
 
+router.put('/profile', auth, async (req, res) => {
+  try {
+    const { name, password, currentPassword } = req.body;
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    if (name) user.name = name;
+    if (password) {
+      if (!currentPassword) {
+        return res.status(400).json({ msg: 'Current password is required to set a new password' });
+      }
+
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ msg: 'Invalid current password' });
+      }
+
+      const salt = await bcrypt.genSalt(10);
+      user.password = await bcrypt.hash(password, salt);
+    }
+
+    await user.save();
+
+    const userSafe = {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      department: user.department,
+      institution: user.institution
+    };
+
+    res.json(userSafe);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;

@@ -1,15 +1,26 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/auth';
-import { User, Mail, Building, Briefcase, Calendar, Shield, Activity, FileText, CheckCircle, Award, Star } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import Modal from '../components/Modal';
+import { User, Mail, Building, Briefcase, Calendar, Shield, Activity, FileText, CheckCircle, Award, Star, Edit } from 'lucide-react';
 
 const ProfilePage = () => {
-    const { user } = useAuth();
+    const { user, updateUser } = useAuth();
+    const { success, error } = useToast();
     const [stats, setStats] = useState({
         uploadedCount: 0,
         reviewedCount: 0,
         selectedCount: 0,
         reviewsGivenCount: 0
+    });
+
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formData, setFormData] = useState({
+        name: '',
+        password: '',
+        confirmPassword: ''
     });
 
     useEffect(() => {
@@ -24,8 +35,36 @@ const ProfilePage = () => {
 
         if (user) {
             fetchStats();
+            setFormData(prev => ({ ...prev, name: user.name }));
         }
     }, [user]);
+
+    const handleUpdateProfile = async (e) => {
+        e.preventDefault();
+
+        if (formData.password && formData.password !== formData.confirmPassword) {
+            error("Passwords don't match");
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const updateData = { name: formData.name };
+            if (formData.password) {
+                updateData.password = formData.password;
+            }
+
+            const updatedUser = await authService.updateProfile(updateData);
+            updateUser(updatedUser);
+            success('Profile updated successfully');
+            setIsEditModalOpen(false);
+            setFormData(prev => ({ ...prev, password: '', confirmPassword: '' }));
+        } catch (err) {
+            error(err.response?.data?.msg || 'Failed to update profile');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     if (!user) {
         return (
@@ -53,11 +92,21 @@ const ProfilePage = () => {
                     <div className="px-8 pb-8">
                         {/* Avatar & Name Section */}
                         <div className="relative -mt-16 mb-8 flex flex-col items-center">
-                            <div className="w-32 h-32 bg-white rounded-full p-1 shadow-lg">
-                                <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center">
-                                    <User className="w-16 h-16 text-gray-400" />
+                            <div className="relative">
+                                <div className="w-32 h-32 bg-white rounded-full p-1 shadow-lg">
+                                    <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center">
+                                        <User className="w-16 h-16 text-gray-400" />
+                                    </div>
                                 </div>
+                                <button
+                                    onClick={() => setIsEditModalOpen(true)}
+                                    className="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full shadow-lg hover:bg-blue-700 transition-colors"
+                                    title="Edit Profile"
+                                >
+                                    <Edit className="w-4 h-4" />
+                                </button>
                             </div>
+
                             <h1 className="mt-4 text-3xl font-bold text-gray-900">{user.name}</h1>
                             <p className="text-gray-500 font-medium capitalize">{user.role}</p>
                         </div>
@@ -77,13 +126,13 @@ const ProfilePage = () => {
                                         <div className="text-2xl font-bold text-gray-900">{stats.uploadedCount}</div>
                                         <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Uploaded</div>
                                     </div>
-                                    {/* <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
+                                    <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
                                         <div className="w-8 h-8 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center mx-auto mb-2">
                                             <CheckCircle className="w-4 h-4" />
                                         </div>
                                         <div className="text-2xl font-bold text-gray-900">{stats.reviewedCount}</div>
                                         <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">Reviewed</div>
-                                    </div> */}
+                                    </div>
                                     <div className="bg-white p-4 rounded-lg border border-gray-200 text-center">
                                         <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-2">
                                             <Award className="w-4 h-4" />
@@ -165,6 +214,81 @@ const ProfilePage = () => {
                     </div>
                 </div>
             </div>
+
+            <Modal
+                isOpen={isEditModalOpen}
+                onClose={() => setIsEditModalOpen(false)}
+                title="Edit Profile"
+            >
+                <form onSubmit={handleUpdateProfile} className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input
+                            type="text"
+                            required
+                            value={formData.name}
+                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                    </div>
+
+                    <div className="pt-2 border-t border-gray-100">
+                        <h4 className="text-sm font-medium text-gray-900 mb-3">Change Password</h4>
+                        <div className="space-y-3">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Current Password <span className="text-gray-400 font-normal">(required for password change)</span>
+                                </label>
+                                <input
+                                    type="password"
+                                    value={formData.currentPassword}
+                                    onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    New Password
+                                </label>
+                                <input
+                                    type="password"
+                                    value={formData.password}
+                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                    placeholder="Min. 6 characters"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                                <input
+                                    type="password"
+                                    value={formData.confirmPassword}
+                                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                                    placeholder="Retype new password"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-3 pt-4">
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        >
+                            {isSubmitting ? 'Saving...' : 'Save Changes'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsEditModalOpen(false)}
+                            className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </Modal>
         </div>
     );
 };

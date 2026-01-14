@@ -20,4 +20,9 @@ export const authService = {
     const response = await api.get('/auth/profile-stats');
     return response.data;
   },
+
+  updateProfile: async (userData) => {
+    const response = await api.put('/auth/profile', userData);
+    return response.data;
+  },
 };
